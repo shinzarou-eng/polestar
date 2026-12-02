@@ -458,7 +458,8 @@ local function paintRow(r, e, width)
 	if zoned then right = right - ZONE_W - 12 end
 	r.XP:ClearAllPoints()
 	r.XP:SetPoint("TOPRIGHT", r, "TOPLEFT", right, -10 - dy)
-	r.XP:SetText(e.xp and format(L["%s XP"], ns.Thousands(e.xp)) or "")
+	-- At the level cap a quest pays no XP: its money, where the data knows it.
+	r.XP:SetText((e.xp and format(L["%s XP"], ns.Thousands(e.xp))) or (e.money and e.money > 0 and ns.MoneyText(e.money)) or "")
 	right = right - XP_W - 8
 	r.Walk:ClearAllPoints()
 	r.Walk:SetPoint("TOPRIGHT", r, "TOPLEFT", right, -10 - dy)
@@ -541,7 +542,7 @@ local function entries(list, byQuest, on, info, visible)
 		out[i] = {
 			n = i, quest = row.quest, title = row.title, level = row.qlvl or q.level, plevel = plevel,
 			why = w, whyAll = Free.Reasons(list, i), ready = row.ready, done = done, total = total, lines = lines,
-			travel = row.travel, xp = row.xp, zone = q.zoneName, pinned = pin == row.quest,
+			travel = row.travel, xp = row.xp, money = row.money, zone = q.zoneName, pinned = pin == row.quest,
 			current = on and i == 1 and not info.hint or false, ender = row.ender, enderName = row.enderName,
 			placeZone = row.ready and row.place and row.place.map and ns.Compat.MapName(row.place.map) or nil,
 		}
@@ -566,6 +567,10 @@ local function layOrder(x, y, pick)
 	parts.PickLabel:SetPoint("LEFT", body, "TOPLEFT", x, -(y + SEG_H / 2))
 	parts.PickLabel:Show()
 	local sx = x + math.ceil(W.TextWidth(parts.PickLabel)) + 14
+	-- The third order is the best rewards at the level cap (the door's Free.PickLabel).
+	W.SetButtonText(parts.XP, Free.PickLabel("xp"))
+	parts.XP.psTip, parts.XP.psTipLines = Free.PickLabel("xp"), { Free.PickRule("xp") }
+	parts.Balanced.psTipLines = { Free.PickRule("balanced") }
 	for _, b in ipairs({ parts.Balanced, parts.Near, parts.XP }) do
 		paintSegment(b, b.psKey == pick)
 		at(b, sx, y)
